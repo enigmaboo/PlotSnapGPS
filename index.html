@@ -1,518 +1,598 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="utf-8" />
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
-<title>PlotSnap (GPS Quadrilateral)</title>
-<style>
-  :root{--bg:#f6f7fb;--fg:#111827;--muted:#6b7280;--line:#e5e7eb;--panel:#ffffff;--accent:#2563eb;}
-  html,body{margin:0;background:var(--bg);color:var(--fg);font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial}
-  .wrap{display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:12px;max-width:1200px;margin:0 auto}
-  @media (max-width:860px){.wrap{grid-template-columns:1fr}}
-  .card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px}
-  label{display:block;font-size:12px;color:var(--muted);margin:0 0 6px}
-  input{width:100%;padding:12px;border:1px solid var(--line);border-radius:10px;background:#fff;font-size:16px;color:var(--fg);box-sizing:border-box;min-width:0}
-  .row{display:flex;gap:10px;flex-wrap:wrap}
-  .row>*{flex:1 1 0;min-width:0}
-  .btn{appearance:none;border:none;background:var(--accent);color:#fff;padding:12px;border-radius:10px;font-weight:600;cursor:pointer;width:100%}
-  .btn[disabled]{opacity:.6;cursor:not-allowed}
-  .btn.ghost{background:#fff;color:var(--fg);border:1px solid var(--line)}
-  .mini{width:auto;padding:8px 10px;font-size:14px}
-  .muted{color:var(--muted)} .small{font-size:12px}
-  .stats{display:grid;grid-template-columns:1fr;gap:10px}
-  .stat{background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px}
-  .stat b{display:block;font-size:20px;margin-top:6px;word-break:break-word}
-  #areaUnits.big{font-size:18px;padding:14px 12px;border-radius:12px}
-  .canvas-wrap{position:relative;width:100%;aspect-ratio:3/2;border:1px dashed var(--line);border-radius:12px;background:#fff;overflow:hidden}
-  canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:manipulation}
-  .pill{display:inline-block;border:1px solid var(--line);border-radius:999px;padding:2px 8px;font-size:12px;background:#fff}
-  .pill.emph{background:rgba(37,99,235,0.12);border-color:#2563eb;font-weight:600}
-  .err{color:#b91c1c;font-size:13px;margin-top:6px}
-  .sticky-actions{position:sticky;bottom:0;background:linear-gradient(180deg,rgba(246,247,251,0),var(--bg));padding-top:8px}
-  .gps-actions{display:flex;gap:8px;flex-wrap:wrap}
-  .gps-actions .btn{flex:1 1 140px}
-</style>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+  <title>PlotSnapGPS</title>
+  <style>
+    :root{--bg:#f6f7fb;--fg:#111827;--muted:#6b7280;--line:#e5e7eb;--panel:#ffffff;--accent:#2563eb;}
+    html,body{margin:0;background:var(--bg);color:var(--fg);font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial}
+    .wrap{display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:12px;max-width:1200px;margin:0 auto}
+    @media (max-width:860px){.wrap{grid-template-columns:1fr}}
+    .card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px}
+    label{display:block;font-size:12px;color:var(--muted);margin:0 0 6px}
+    input,select{width:100%;padding:12px;border:1px solid var(--line);border-radius:10px;background:#fff;font-size:16px;color:var(--fg);box-sizing:border-box;min-width:0}
+    .row{display:flex;gap:10px;flex-wrap:wrap}
+    .row>*{flex:1 1 0;min-width:0}
+    .btn{appearance:none;border:none;background:var(--accent);color:#fff;padding:12px;border-radius:10px;font-weight:600;cursor:pointer;width:100%}
+    .btn[disabled]{opacity:.6;cursor:not-allowed}
+    .btn.ghost{background:#fff;color:var(--fg);border:1px solid var(--line)}
+    .btn.mini{width:auto;padding:8px 10px;font-size:14px}
+    .muted{color:var(--muted)} .small{font-size:12px}
+    .stats{display:grid;grid-template-columns:1fr;gap:10px}
+    .stat{background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px}
+    .stat b{display:block;font-size:20px;margin-top:6px;word-break:break-word}
+    #areaUnits.big{font-size:18px;padding:14px 12px;border-radius:12px}
+    /* match areaUnits style for lengthUnits when placed near perimeter */
+    #lengthUnits.big{font-size:18px;padding:14px 12px;border-radius:12px}
+    .canvas-wrap{position:relative;width:100%;aspect-ratio:3/2;border:1px dashed var(--line);border-radius:12px;background:#fff;overflow:hidden}
+    canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:manipulation}
+    .pill{display:inline-block;border:1px solid var(--line);border-radius:999px;padding:2px 8px;font-size:12px;background:#fff}
+    .pill.emph{background:rgba(37,99,235,0.12);border-color:#2563eb;font-weight:600}
+    .err{color:#b91c1c;font-size:13px;margin-top:6px}
+    .sticky-actions{position:sticky;bottom:0;background:linear-gradient(180deg,rgba(246,247,251,0),var(--bg));padding-top:8px}
+    .steps{margin-top:12px;display:grid;grid-template-columns:1fr;gap:10px}
+    .stepbox{border:1px solid var(--line);border-radius:12px;padding:10px;background:#fff}
+    .stepbox h4{margin:0 0 6px;font-size:14px}
+    .stepbox .mono{font-family:ui-monospace,SFMono-Regular,Consolas,Monaco,monospace}
+    .facing-controls{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end;margin-bottom:6px}
+    .facing-controls .field{flex:1 1 180px;min-width:160px}
+    .facing-controls .actions{display:flex;gap:8px;flex:0 0 auto;align-items:center}
+    @media (max-width:600px){
+      .facing-controls .field select{padding:14px 12px;min-height:44px;font-size:16px}
+      .facing-controls .field label{font-size:13px}
+      .facing-controls .actions{width:100%;justify-content:space-between;margin-top:6px}
+      .facing-controls .field{flex:1 1 100%;min-width:100%}
+    }
+  </style>
 </head>
 <body>
-<div class="wrap">
-  <!-- LEFT: Inputs + results -->
-  <section class="card">
-    <div class="small muted" style="margin-bottom:8px">
-      Fill/capture the four plot corners in order around the boundary: <b>A → B → C → D</b> (clockwise or counter-clockwise).
-    </div>
+  <div class="wrap">
+    <!-- LEFT: Inputs + results + steps -->
+    <section class="card">
+      <div class="small muted" style="margin:4px 0 10px">
+        Enter or capture GPS coordinates for the four corners in order around the plot: <b>A</b> → <b>B</b> → <b>C</b> → <b>D</b>.
+      </div>
 
-    <!-- Point fields -->
-    <div id="points">
-      <!-- A -->
-      <div class="row" style="align-items:flex-end;margin-bottom:8px">
-        <div>
-          <label>A Latitude (°)</label>
-          <input id="aLat" type="number" step="any" inputmode="decimal" placeholder="e.g., 12.9716">
-        </div>
-        <div>
-          <label>A Longitude (°)</label>
-          <input id="aLng" type="number" step="any" inputmode="decimal" placeholder="e.g., 77.5946">
-        </div>
-        <button class="btn mini" data-gps="A">Use GPS for A</button>
+      <!-- Coordinate inputs with "Use GPS" buttons -->
+      <div class="row" style="align-items:flex-end">
+        <div><label>A Latitude</label><input id="alat" type="number" step="any" inputmode="decimal" placeholder="e.g., 12.9716"></div>
+        <div><label>A Longitude</label><input id="alon" type="number" step="any" inputmode="decimal" placeholder="e.g., 77.5946"></div>
+        <div style="flex:0 0 auto"><button class="btn mini" id="gpsA">Use GPS</button></div>
       </div>
-      <!-- B -->
-      <div class="row" style="align-items:flex-end;margin-bottom:8px">
-        <div>
-          <label>B Latitude (°)</label>
-          <input id="bLat" type="number" step="any" inputmode="decimal">
-        </div>
-        <div>
-          <label>B Longitude (°)</label>
-          <input id="bLng" type="number" step="any" inputmode="decimal">
-        </div>
-        <button class="btn mini" data-gps="B">Use GPS for B</button>
+      <div class="row" style="align-items:flex-end;margin-top:8px">
+        <div><label>B Latitude</label><input id="blat" type="number" step="any" inputmode="decimal"></div>
+        <div><label>B Longitude</label><input id="blon" type="number" step="any" inputmode="decimal"></div>
+        <div style="flex:0 0 auto"><button class="btn mini" id="gpsB">Use GPS</button></div>
       </div>
-      <!-- C -->
-      <div class="row" style="align-items:flex-end;margin-bottom:8px">
-        <div>
-          <label>C Latitude (°)</label>
-          <input id="cLat" type="number" step="any" inputmode="decimal">
-        </div>
-        <div>
-          <label>C Longitude (°)</label>
-          <input id="cLng" type="number" step="any" inputmode="decimal">
-        </div>
-        <button class="btn mini" data-gps="C">Use GPS for C</button>
+      <div class="row" style="align-items:flex-end;margin-top:8px">
+        <div><label>C Latitude</label><input id="clat" type="number" step="any" inputmode="decimal"></div>
+        <div><label>C Longitude</label><input id="clon" type="number" step="any" inputmode="decimal"></div>
+        <div style="flex:0 0 auto"><button class="btn mini" id="gpsC">Use GPS</button></div>
       </div>
-      <!-- D -->
-      <div class="row" style="align-items:flex-end;margin-bottom:8px">
-        <div>
-          <label>D Latitude (°)</label>
-          <input id="dLat" type="number" step="any" inputmode="decimal">
-        </div>
-        <div>
-          <label>D Longitude (°)</label>
-          <input id="dLng" type="number" step="any" inputmode="decimal">
-        </div>
-        <button class="btn mini" data-gps="D">Use GPS for D</button>
+      <div class="row" style="align-items:flex-end;margin-top:8px">
+        <div><label>D Latitude</label><input id="dlat" type="number" step="any" inputmode="decimal"></div>
+        <div><label>D Longitude</label><input id="dlon" type="number" step="any" inputmode="decimal"></div>
+        <div style="flex:0 0 auto"><button class="btn mini" id="gpsD">Use GPS</button></div>
       </div>
-    </div>
 
-    <div class="sticky-actions">
-      <div class="row" style="margin-top:12px">
-        <button class="btn" id="calcBtn">Calculate & Preview</button>
-        <button class="btn ghost" id="clearBtn">Clear</button>
+      <div class="sticky-actions">
+        <div class="row" style="margin-top:12px">
+          <button class="btn" id="calcBtn">Calculate & Preview</button>
+          <button class="btn ghost" id="clearBtn">Clear</button>
+        </div>
       </div>
-    </div>
 
-    <div id="error" class="err" style="display:none"></div>
+      <div id="error" class="err" style="display:none"></div>
 
-    <div class="stats" style="margin-top:12px">
-      <div class="stat">
-        <div class="row" style="align-items:center;gap:10px">
-          <div style="flex:1 1 180px">
-            <label class="small muted" style="margin-bottom:4px">Output Area Units</label>
-            <select id="areaUnits" class="big" title="Output Area Units">
-              <option value="m2">m²</option>
-              <option value="ft2">ft²</option>
-              <option value="yd2">yd²</option>
-              <option value="are">are</option>
-              <option value="ha">hectare</option>
-              <option value="ac">acre</option>
-              <option value="cent" selected>cent</option>
-            </select>
+      <div class="stats" style="margin-top:12px">
+        <div class="stat">
+          <div class="row" style="align-items:center;gap:10px">
+            <div style="flex:1 1 180px">
+              <label class="small muted" style="margin-bottom:4px">Output Area Units</label>
+              <select id="areaUnits" class="big" title="Output Area Units">
+                <option value="m2">m²</option>
+                <option value="ft2">ft²</option>
+                <option value="yd2">yd²</option>
+                <option value="are">are</option>
+                <option value="ha">hectare</option>
+                <option value="ac">acre</option>
+                <option value="cent" selected>cent</option>
+              </select>
+            </div>
+            <div style="flex:2 1 260px">
+              <span class="small muted">Total Area</span>
+              <b id="area">—</b>
+            </div>
           </div>
-          <div style="flex:2 1 260px">
-            <span class="small muted">Total Area</span>
-            <b id="area">—</b>
+        </div>
+
+        <div class="stat">
+          <div class="row" style="align-items:center;gap:10px">
+            <div style="flex:1 1 180px">
+              <label class="small muted" style="margin-bottom:4px">Length Units</label>
+              <select id="lengthUnits" class="big" title="Length Units">
+                <option value="m">Meters</option>
+                <option value="ft">Feet</option>
+              </select>
+            </div>
+            <div style="flex:2 1 260px">
+              <span class="small muted">Perimeter</span>
+              <b id="perimeter">—</b>
+            </div>
           </div>
         </div>
       </div>
-      <div class="stat">
-        <span class="small muted">Perimeter</span>
-        <b id="perimeter">—</b>
-        <div class="small muted">Edge lengths shown on the diagram (geodesic)</div>
+
+      <div id="steps" class="steps"></div>
+    </section>
+
+    <!-- RIGHT: Facing controls + Preview -->
+    <section class="card">
+      <div class="facing-controls">
+        <div class="field">
+          <label>Facing Edge</label>
+          <select id="facingEdge">
+            <option value="AB">AB</option>
+            <option value="BC">BC</option>
+            <option value="CD">CD</option>
+            <option value="DA">DA</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Facing Direction</label>
+          <select id="facingDir">
+            <option value="N">North</option>
+            <option value="NE">North-East</option>
+            <option value="E">East</option>
+            <option value="SE">South-East</option>
+            <option value="S">South</option>
+            <option value="SW">South-West</option>
+            <option value="W">West</option>
+            <option value="NW">North-West</option>
+          </select>
+        </div>
+
+        <div class="actions">
+          <button id="saveBtn" class="btn mini" style="display:none;" disabled>Save Diagram</button>
+          <div class="pill small" id="scaleInfo">autoscale</div>
+        </div>
       </div>
-    </div>
-  </section>
 
-  <!-- RIGHT: Preview -->
-  <section class="card">
-    <div class="row" style="justify-content:space-between;align-items:center;margin-bottom:6px">
-      <div class="muted small">Preview (from GPS coordinates)</div>
-      <div class="pill small" id="scaleInfo">autoscale</div>
-    </div>
-    <div class="canvas-wrap" id="canvasWrap">
-      <canvas id="canvas" aria-label="gps-quadrilateral-preview"></canvas>
-    </div>
-    <div class="row" style="margin-top:12px">
-      <button id="saveBtn" class="btn" disabled style="display:none;">Save Diagram</button>
-    </div>
-  </section>
-</div>
+      <div class="muted small" style="margin-bottom:6px">Preview (constructed from GPS coordinates)</div>
+      <div class="canvas-wrap" id="canvasWrap">
+        <canvas id="canvas" aria-label="quadrilateral-preview"></canvas>
+      </div>
+    </section>
+  </div>
 
-<script>
-(function () {
-  // --- Elements
-  const ids = ['aLat','aLng','bLat','bLng','cLat','cLng','dLat','dLng'];
-  const el = Object.fromEntries(ids.map(id => [id, document.getElementById(id)]));
-  const areaUnits = document.getElementById('areaUnits');
-  const calcBtn = document.getElementById('calcBtn');
-  const clearBtn = document.getElementById('clearBtn');
-  const saveBtn = document.getElementById('saveBtn');
-  const errEl = document.getElementById('error');
-  const perEl = document.getElementById('perimeter');
-  const areaEl = document.getElementById('area');
-  const scaleInfo = document.getElementById('scaleInfo');
-  const wrap = document.getElementById('canvasWrap');
-  const canvas = document.getElementById('canvas');
-  const ctx = canvas.getContext('2d');
+  <script>
+    (function(){
+      // Elements
+      const lengthUnits = document.getElementById('lengthUnits');
+      const areaUnits = document.getElementById('areaUnits');
 
-  // --- Storage
-  const SKEY = 'quad-gps-v1';
-  function saveState(){
-    try{
-      const data = { areaUnits: areaUnits.value };
-      ids.forEach(id => data[id] = document.getElementById(id).value);
-      localStorage.setItem(SKEY, JSON.stringify(data));
-    }catch(e){}
-  }
-  function loadState(){
-    try{
-      const raw = localStorage.getItem(SKEY); if(!raw) return;
-      const s = JSON.parse(raw);
-      if(s.areaUnits) areaUnits.value = s.areaUnits;
-      ids.forEach(id => { if(s[id]!=null) document.getElementById(id).value = s[id]; });
-    }catch(e){}
-  }
+      const alat = document.getElementById('alat'); const alon = document.getElementById('alon');
+      const blat = document.getElementById('blat'); const blon = document.getElementById('blon');
+      const clat = document.getElementById('clat'); const clon = document.getElementById('clon');
+      const dlat = document.getElementById('dlat'); const dlon = document.getElementById('dlon');
 
-  // --- Canvas sizing
-  let deviceScale = 1;
-  function sizeCanvas(){
-    const ratio = 3/2;
-    const w = wrap.clientWidth;
-    const h = Math.round(w/ratio);
-    const dpr = window.devicePixelRatio || 1;
-    deviceScale = dpr;
-    canvas.width = Math.round(w*dpr);
-    canvas.height = Math.round(h*dpr);
-    ctx.setTransform(dpr,0,0,dpr,0,0);
-    if(last.pts) draw(last.pts); else drawGrid();
-  }
-  new ResizeObserver(sizeCanvas).observe(wrap);
-  window.addEventListener('resize', sizeCanvas);
+      const gpsA = document.getElementById('gpsA');
+      const gpsB = document.getElementById('gpsB');
+      const gpsC = document.getElementById('gpsC');
+      const gpsD = document.getElementById('gpsD');
 
-  const fmt = (v,p=2)=>Number.isFinite(v)?(Math.round(v*10**p)/10**p).toFixed(p):'—';
-  const EARTH_R = 6371008.8; // meters mean Earth radius (IUGG)
+      const facingEdgeSel = document.getElementById('facingEdge');
+      const facingDirSel  = document.getElementById('facingDir');
 
-  // Haversine distance in meters
-  function haversine(lat1,lon1,lat2,lon2){
-    const d2r = Math.PI/180;
-    const φ1 = lat1*d2r, φ2 = lat2*d2r;
-    const dφ = (lat2-lat1)*d2r, dλ = (lon2-lon1)*d2r;
-    const a = Math.sin(dφ/2)**2 + Math.cos(φ1)*Math.cos(φ2)*Math.sin(dλ/2)**2;
-    const c = 2*Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
-    return EARTH_R * c;
-  }
+      const calcBtn = document.getElementById('calcBtn');
+      const clearBtn = document.getElementById('clearBtn');
+      const saveBtn = document.getElementById('saveBtn');
+      const errEl  = document.getElementById('error');
+      const perEl  = document.getElementById('perimeter');
+      const areaEl = document.getElementById('area');
+      const stepsEl= document.getElementById('steps');
+      const scaleInfo = document.getElementById('scaleInfo');
 
-  // Spherical polygon area via 3D unit vectors (robust for small/large quads)
-  function areaSpherical(coords){
-    // coords: [{lat, lng}] closed or open (we'll close)
-    const d2r = Math.PI/180;
-    const v = coords.map(({lat,lng})=>{
-      const φ = lat*d2r, λ = lng*d2r;
-      const x = Math.cos(φ)*Math.cos(λ);
-      const y = Math.cos(φ)*Math.sin(λ);
-      const z = Math.sin(φ);
-      return {x,y,z};
-    });
-    let sum = 0;
-    for(let i=0;i<v.length;i++){
-      const a = v[i], b = v[(i+1)%v.length];
-      // angle between vectors
-      const cross = {
-        x: a.y*b.z - a.z*b.y,
-        y: a.z*b.x - a.x*b.z,
-        z: a.x*b.y - a.y*b.x
-      };
-      const crossMag = Math.hypot(cross.x, cross.y, cross.z);
-      const dot = a.x*b.x + a.y*b.y + a.z*b.z;
-      sum += Math.atan2(crossMag, dot);
-    }
-    const excess = sum - (v.length-2)*Math.PI; // spherical excess (can be negative if CW)
-    const A = Math.abs(excess) * EARTH_R*EARTH_R;
-    return A; // m²
-  }
+      const wrap = document.getElementById('canvasWrap');
+      const canvas = document.getElementById('canvas');
+      const ctx = canvas.getContext('2d');
 
-  function formatArea(areaM2, unit){
-    switch(unit){
-      case 'm2': return `${fmt(areaM2)} m²`;
-      case 'ft2': return `${fmt(areaM2 / (0.3048**2))} ft²`;
-      case 'yd2': return `${fmt(areaM2 / 0.83612736)} yd²`;
-      case 'are': return `${fmt(areaM2 / 100)} a`;
-      case 'ha': return `${fmt(areaM2 / 10000, 4)} ha`;
-      case 'ac': return `${fmt(areaM2 * 0.000247105, 4)} ac`;
-      case 'cent': return `${fmt(areaM2 / 40.468564224, 4)} ct`;
-    }
-  }
+      // Defaults
+      facingEdgeSel.value = 'AB';
+      facingDirSel.value  = 'N';
 
-  function formatPerimeter(m){
-    if(m < 1000) return `${fmt(m)} m`;
-    return `${fmt(m/1000,3)} km`;
-  }
+      // Storage
+      const SKEY = 'plotsnap-gps-v1';
+      function saveState(){
+        try{
+          const data = {
+            lengthUnits: lengthUnits.value,
+            areaUnits: areaUnits.value,
+            alat: alat.value, alon: alon.value,
+            blat: blat.value, blon: blon.value,
+            clat: clat.value, clon: clon.value,
+            dlat: dlat.value, dlon: dlon.value,
+            facingEdge: facingEdgeSel.value, facingDir: facingDirSel.value
+          };
+          localStorage.setItem(SKEY, JSON.stringify(data));
+        }catch(e){}
+      }
+      function loadState(){
+        try{
+          const raw = localStorage.getItem(SKEY);
+          if(!raw){ areaUnits.value='cent'; return; }
+          const s = JSON.parse(raw);
+          if (s.lengthUnits) lengthUnits.value = s.lengthUnits;
+          if (s.areaUnits) areaUnits.value = s.areaUnits; else areaUnits.value='cent';
+          ['alat','alon','blat','blon','clat','clon','dlat','dlon'].forEach(k=>{
+            if (s[k]!=null) document.getElementById(k).value = s[k];
+          });
+          if (s.facingEdge) facingEdgeSel.value = s.facingEdge;
+          if (s.facingDir)  facingDirSel.value  = s.facingDir;
+        }catch(e){ areaUnits.value='cent'; }
+      }
 
-  // Equirectangular projection for drawing (good for small extents)
-  function projectPoints(coords){
-    const lats = coords.map(p=>p.lat), lngs = coords.map(p=>p.lng);
-    const minLat = Math.min(...lats), maxLat = Math.max(...lats);
-    const minLng = Math.min(...lngs), maxLng = Math.max(...lngs);
-    const meanLat = (minLat+maxLat)/2 * Math.PI/180;
-    const scaleX = Math.cos(meanLat); // longitude compression
-    const pts = coords.map(p=>({
-      x: (p.lng - minLng)*scaleX,
-      y: (p.lat - minLat)
-    }));
-    return {pts, bounds:{minLat,maxLat,minLng,maxLng,scaleX}};
-  }
+      // Canvas size / grid
+      let deviceScale = 1;
+      function sizeCanvas(){
+        const ratio = 3/2;
+        const w = wrap.clientWidth;
+        theight = Math.round(w/ratio);
+        const dpr = window.devicePixelRatio || 1;
+        deviceScale = dpr;
+        canvas.width = Math.round(w*dpr);
+        canvas.height= Math.round(theight*dpr);
+        ctx.setTransform(dpr,0,0,dpr,0,0);
+        if (last.pts) { draw(last.pts); } else { drawGrid(); }
+      }
+      new ResizeObserver(sizeCanvas).observe(wrap);
+      window.addEventListener('resize', sizeCanvas);
 
-  function drawGrid(){
-    const W = canvas.width/deviceScale, H = canvas.height/deviceScale;
-    ctx.setTransform(deviceScale,0,0,deviceScale,0,0);
-    ctx.clearRect(0,0,W,H);
-    ctx.strokeStyle = "#eef1f6"; ctx.lineWidth = 1;
-    for(let x=0;x<W;x+=40){ ctx.beginPath(); ctx.moveTo(x,0); ctx.lineTo(x,H); ctx.stroke(); }
-    for(let y=0;y<H;y+=40){ ctx.beginPath(); ctx.moveTo(0,y); ctx.lineTo(W,y); ctx.stroke(); }
-  }
+      // Utils
+      const fmt = (v,p=2)=>Number.isFinite(v)?(Math.round(v*10**p)/10**p).toFixed(p):'—';
+      const uLabel = ()=> lengthUnits.value==='ft'?'ft':'m';
+      const DIR_ANGLE = {E:0,NE:45,N:90,NW:135,W:180,SW:225,S:270,SE:315};
+      const R = 6378137; // Earth radius (meters)
 
-  const last = { coords:null, pts:null, dists:[], areaM2:null, perimM:null };
+      // Haversine distance (meters)
+      function haversine(lat1,lon1,lat2,lon2){
+        const toRad = x=>x*Math.PI/180;
+        const dLat = toRad(lat2-lat1), dLon = toRad(lon2-lon1);
+        const a = Math.sin(dLat/2)**2 + Math.cos(toRad(lat1))*Math.cos(toRad(lat2))*Math.sin(dLon/2)**2;
+        return 2*R*Math.asin(Math.sqrt(a));
+      }
 
-  function draw(pts){
-    const W = canvas.width/deviceScale, H = canvas.height/deviceScale, pad=56;
-    // bounds in projected space
-    let minx=Infinity,miny=Infinity,maxx=-Infinity,maxy=-Infinity;
-    for(const p of pts){ if(p.x<minx)minx=p.x; if(p.y<miny)miny=p.y; if(p.x>maxx)maxx=p.x; if(p.y>maxy)maxy=p.y; }
-    const spanX = (maxx-minx)||1, spanY=(maxy-miny)||1;
-    const scale = 0.84*Math.min((W-2*pad)/spanX,(H-2*pad)/spanY);
-    const offX = pad + ((W-2*pad)-scale*spanX)/2;
-    const offY = pad + ((H-2*pad)-scale*spanY)/2;
-    const sx = x=> offX + (x-minx)*scale;
-    const sy = y=> H - (offY + (y-miny)*scale);
+      // Local tangent plane projection about centroid lat0,lon0
+      function projectLL(lat,lon,lat0,lon0){
+        const toRad = x=>x*Math.PI/180;
+        const x = R * (toRad(lon - lon0)) * Math.cos(toRad(lat0));
+        const y = R * (toRad(lat - lat0));
+        return {x,y};
+      }
 
-    drawGrid();
+      // Area formatters
+      function formatArea(areaM2, unit){
+        switch(unit){
+          case 'm2': return `${fmt(areaM2)} m²`;
+          case 'ft2': return `${fmt(areaM2 / (0.3048**2))} ft²`;
+          case 'yd2': return `${fmt(areaM2 / 0.83612736)} yd²`;
+          case 'are': return `${fmt(areaM2/100)} a`;
+          case 'ha' : return `${fmt(areaM2/10000,4)} ha`;
+          case 'ac' : return `${fmt(areaM2*0.000247105,4)} ac`;
+          case 'cent':return `${fmt(areaM2/40.468564224,4)} ct`;
+        }
+      }
 
-    // polygon
-    ctx.beginPath(); ctx.moveTo(sx(pts[0].x), sy(pts[0].y));
-    for(let i=1;i<pts.length;i++) ctx.lineTo(sx(pts[i].x), sy(pts[i].y));
-    ctx.closePath();
-    ctx.fillStyle = "rgba(37,99,235,0.10)";
-    ctx.fill(); ctx.lineWidth=2; ctx.strokeStyle="#111827"; ctx.stroke();
+      // Geometry helpers
+      function signedArea(pts){ let s=0; for(let i=0;i<pts.length;i++){const j=(i+1)%pts.length; s+=pts[i].x*pts[j].y-pts[j].x*pts[i].y;} return s/2;}
+      function centroid(pts){let x=0,y=0; for(const p of pts){x+=p.x;y+=p.y;} return {x:x/pts.length,y:y/pts.length};}
+      function rotateBy(pts,deg){
+        const rad=deg*Math.PI/180, cos=Math.cos(rad), sin=Math.sin(rad);
+        const c=centroid(pts);
+        return pts.map(p=>({x:c.x+(p.x-c.x)*cos-(p.y-c.y)*sin, y:c.y+(p.x-c.x)*sin+(p.y-c.y)*cos}));
+      }
+      function applyFacing(pts, edgeName, dirName){
+        function edgeIdx(name){ return name==='AB'?[0,1]:name==='BC'?[1,2]:name==='CD'?[2,3]:[3,0]; }
+        const desired = DIR_ANGLE[dirName.replace('-','')];
+        const [i1,i2] = edgeIdx(edgeName);
+        const a=pts[i1], b=pts[i2];
+        const sArea = signedArea(pts);
+        const vx = b.x-a.x, vy=b.y-a.y;
+        const nx = (sArea<0)?(-vy):(vy), ny=(sArea<0)?(vx):(-vx);
+        let curAngle = Math.atan2(ny,nx)*180/Math.PI; if(curAngle<0) curAngle+=360;
+        let delta = desired - curAngle; delta = ((delta+540)%360)-180;
+        return rotateBy(pts, delta);
+      }
 
-    // vertices & labels
-    const names = ["A","B","C","D"];
-    names.forEach((n,i)=>{
-      const p = pts[i];
-      ctx.beginPath(); ctx.arc(sx(p.x), sy(p.y), 3.5, 0, Math.PI*2); ctx.fillStyle="#111827"; ctx.fill();
-      ctx.font="12px system-ui,-apple-system,Segoe UI,Roboto,Arial"; ctx.fillStyle="#111827";
-      ctx.fillText(n, sx(p.x)+6, sy(p.y)-6);
-    });
+      const last = { areaM2:null, perimM:null, pts:null, edgesM:[null,null,null,null], latlng:[null,null,null,null] };
 
-    // edge labels (geodesic)
-    ctx.save();
-    ctx.font="12px system-ui,-apple-system,Segoe UI,Roboto,Arial";
-    ctx.textAlign="center"; ctx.textBaseline="middle";
-    for(let i=0;i<pts.length;i++){
-      const j=(i+1)%pts.length;
-      const p1=pts[i], p2=pts[j];
-      const x1=sx(p1.x), y1=sy(p1.y), x2=sx(p2.x), y2=sy(p2.y);
-      const mx=(x1+x2)/2, my=(y1+y2)/2;
-      const dx=x2-x1, dy=y2-y1; const len=Math.hypot(dx,dy)||1;
-      let nx=-(dy/len), ny=(dx/len);
-      if(ny<0){ nx=-nx; ny=-ny; }
-      const offset = Math.min(30, 16 + len*0.02);
-      const lx=mx+nx*offset, ly=my+ny*offset;
-      let ang=Math.atan2(dy,dx); if(Math.abs(ang)>Math.PI/2){ ang+=Math.PI; }
+      function showError(msg){
+        errEl.textContent = msg;
+        errEl.style.display='block';
+        areaEl.textContent='—'; perEl.textContent='—';
+        stepsEl.innerHTML=''; last.pts=null; drawGrid(); hideSave();
+      }
+      function hideError(){ errEl.style.display='none'; }
 
-      const label = last.dists[i] ? (last.dists[i]<1000? `${fmt(last.dists[i])} m` : `${fmt(last.dists[i]/1000,3)} km`) : '—';
-      const padX=8, h=18, w=ctx.measureText(label).width+padX*2;
-      ctx.save();
-      ctx.translate(lx,ly); ctx.rotate(ang);
-      // rounded rect
-      roundRect(ctx,-w/2,-h/2,w,h,8);
-      ctx.fillStyle="rgba(255,255,255,0.98)"; ctx.fill();
-      ctx.lineWidth=1; ctx.strokeStyle="#e5e7eb"; ctx.stroke();
-      ctx.fillStyle="#000"; ctx.fillText(label,0,0);
-      ctx.restore();
-    }
-    ctx.restore();
+      function computeAndDraw(){
+        hideError(); stepsEl.innerHTML=''; hideSave();
 
-    // area bubble bottom
-    const areaText = last.areaM2!=null ? `Total ${formatArea(last.areaM2, areaUnits.value)}` : 'Total —';
-    drawTextBubble(ctx, W/2, H-22, areaText, true);
+        const vals = [
+          {lat: Number(alat.value), lon: Number(alon.value), name:'A'},
+          {lat: Number(blat.value), lon: Number(blon.value), name:'B'},
+          {lat: Number(clat.value), lon: Number(clon.value), name:'C'},
+          {lat: Number(dlat.value), lon: Number(dlon.value), name:'D'},
+        ];
+        if (vals.some(v => !Number.isFinite(v.lat) || !Number.isFinite(v.lon))) {
+          showError('Enter/capture valid latitude and longitude for A, B, C, and D.'); saveState(); return;
+        }
+        if (vals.some(v => v.lat<-90||v.lat>90||v.lon<-180||v.lon>180)) {
+          showError('Lat must be between -90..90 and Lon between -180..180.'); saveState(); return;
+        }
 
-    // simple north indicator
-    drawCompassNorth(ctx, 16+20, 16+20, 16);
+        const perEdges = [];
+        let perM = 0;
+        for (let i=0;i<4;i++){
+          const j = (i+1)%4;
+          const d = haversine(vals[i].lat, vals[i].lon, vals[j].lat, vals[j].lon);
+          perEdges.push(d); perM += d;
+        }
 
-    // scale indicator (approx projection → px to deg)
-    scaleInfo.textContent = `autoscale`;
-  }
+        const lat0 = (vals[0].lat+vals[1].lat+vals[2].lat+vals[3].lat)/4;
+        const lon0 = (vals[0].lon+vals[1].lon+vals[2].lon+vals[3].lon)/4;
+        let pts = vals.map(v=>projectLL(v.lat,v.lon,lat0,lon0));
 
-  function drawTextBubble(context, x,y, text, emph=false){
-    context.save();
-    context.font = emph? "bold 13px system-ui,-apple-system,Segoe UI,Roboto,Arial" : "12px system-ui,-apple-system,Segoe UI,Roboto,Arial";
-    const padX=8, w=context.measureText(text).width+padX*2, h=emph?22:18;
-    roundRect(context, x-w/2, y-h/2, w, h, 8);
-    context.fillStyle="rgba(255,255,255,0.98)"; context.fill();
-    context.strokeStyle=emph?"#2563eb":"#e5e7eb"; context.lineWidth=emph?1.5:1; context.stroke();
-    context.fillStyle="#000"; context.textAlign="center"; context.textBaseline="middle"; context.fillText(text,x,y);
-    context.restore();
-  }
-  function roundRect(context,x,y,w,h,r){
-    const rr=Math.min(r,w/2,h/2);
-    context.beginPath();
-    context.moveTo(x+rr,y);
-    context.arcTo(x+w,y,x+w,y+h,rr);
-    context.arcTo(x+w,y+h,x,y+h,rr);
-    context.arcTo(x,y+h,x,y,rr);
-    context.arcTo(x,y,x+w,y,rr);
-    context.closePath();
-  }
-  function drawCompassNorth(context,cx,cy,r){
-    context.save();
-    context.beginPath(); context.arc(cx,cy,r,0,Math.PI*2);
-    context.strokeStyle="#9aa3af"; context.lineWidth=1; context.stroke();
-    context.font="10px system-ui,-apple-system,Segoe UI,Roboto,Arial";
-    context.fillStyle="#6b7280"; context.textAlign="center";
-    context.fillText("N",cx,cy-r-6);
-    const ang=90*Math.PI/180; const ax=cx + r*Math.cos(ang), ay=cy - r*Math.sin(ang);
-    context.beginPath(); context.moveTo(cx,cy); context.lineTo(ax,ay);
-    context.strokeStyle="#2563eb"; context.lineWidth=2; context.stroke();
-    const ah=8, aw=5, backAng=Math.atan2(cy-ay, ax-cx);
-    context.beginPath();
-    context.moveTo(ax,ay);
-    context.lineTo(ax - ah*Math.cos(backAng) + aw*Math.sin(backAng),
-                  ay + ah*Math.sin(backAng) + aw*Math.cos(backAng));
-    context.lineTo(ax - ah*Math.cos(backAng) - aw*Math.sin(backAng),
-                  ay + ah*Math.sin(backAng) - aw*Math.cos(backAng));
-    context.closePath(); context.fillStyle="#2563eb"; context.fill();
-    context.restore();
-  }
+        pts = applyFacing(pts, facingEdgeSel.value, facingDirSel.value);
 
-  function showError(msg){
-    errEl.textContent = msg;
-    errEl.style.display = 'block';
-    areaEl.textContent = '—';
-    perEl.textContent = '—';
-    drawGrid(); hideSave();
-  }
+        const areaM2 = Math.abs(signedArea(pts));
 
-  function hideError(){ errEl.style.display = 'none'; }
+        last.perimM = perM; last.areaM2 = areaM2; last.pts = pts;
+        last.edgesM = perEdges; last.latlng = vals;
 
-  function getCoords(){
-    const vals = [
-      {lat:+el.aLat.value, lng:+el.aLng.value, name:'A'},
-      {lat:+el.bLat.value, lng:+el.bLng.value, name:'B'},
-      {lat:+el.cLat.value, lng:+el.cLng.value, name:'C'},
-      {lat:+el.dLat.value, lng:+el.dLng.value, name:'D'},
-    ];
-    if(vals.some(v=>!Number.isFinite(v.lat) || !Number.isFinite(v.lng))) return null;
-    // sanity bounds
-    if(vals.some(v=>v.lat<-90||v.lat>90||v.lng<-180||v.lng>180)) return null;
-    return vals;
-  }
+        perEl.textContent = `${fmt(lengthUnits.value==='ft' ? perM/0.3048 : perM)} ${uLabel()}`;
+        areaEl.textContent = formatArea(areaM2, areaUnits.value);
 
-  function computeAndDraw(){
-    hideError();
-    saveState();
-
-    const coords = getCoords();
-    if(!coords){ showError("Enter valid lat/lng for all four points A, B, C, D."); return; }
-
-    // area/perimeter
-    const areaM2 = areaSpherical(coords);
-    const dists = [];
-    let perim = 0;
-    for(let i=0;i<coords.length;i++){
-      const j=(i+1)%coords.length;
-      const d = haversine(coords[i].lat, coords[i].lng, coords[j].lat, coords[j].lng);
-      dists.push(d); perim += d;
-    }
-
-    // projection for drawing
-    const proj = projectPoints(coords);
-    last.coords = coords; last.pts = proj.pts; last.dists = dists;
-    last.areaM2 = areaM2; last.perimM = perim;
-
-    areaEl.textContent = formatArea(areaM2, areaUnits.value);
-    perEl.textContent = formatPerimeter(perim);
-
-    draw(proj.pts);
-    showSave();
-    wrap.scrollIntoView({behavior:'smooth', block:'start'});
-  }
-
-  // Export PNG (exact on-screen size)
-  function exportPNG(){
-    if(!last.pts || !canvas) return;
-    const out = document.createElement('canvas');
-    out.width = canvas.width; out.height = canvas.height;
-    const g = out.getContext('2d');
-    g.imageSmoothingEnabled = true; g.imageSmoothingQuality='high';
-    g.fillStyle='#ffffff'; g.fillRect(0,0,out.width,out.height);
-    g.drawImage(canvas,0,0);
-    const a = document.createElement('a');
-    const ts = new Date().toISOString().replace(/[:.]/g,'-');
-    a.download = `plot-diagram-${ts}.png`;
-    a.href = out.toDataURL('image/png');
-    a.click();
-  }
-
-  function showSave(){ saveBtn.style.display='inline-block'; saveBtn.disabled=false; }
-  function hideSave(){ saveBtn.style.display='none'; saveBtn.disabled=true; }
-
-  // GPS capture
-  function capture(point){
-    const map = {A:['aLat','aLng'], B:['bLat','bLng'], C:['cLat','cLng'], D:['dLat','dLng']};
-    const [la, lo] = map[point];
-    if(!navigator.geolocation){ showError("Geolocation not supported on this device/browser."); return; }
-    hideError();
-    const btns = document.querySelectorAll(`[data-gps="${point}"]`);
-    btns.forEach(b=>{ b.disabled=true; b.textContent='Getting GPS…'; });
-
-    navigator.geolocation.getCurrentPosition(
-      pos=>{
-        const {latitude, longitude} = pos.coords;
-        document.getElementById(la).value = latitude.toFixed(6);
-        document.getElementById(lo).value = longitude.toFixed(6);
+        draw(pts);
+        buildSteps(vals, lat0, lon0, areaM2, perEdges, perM);
         saveState();
-      },
-      err=>{
-        showError(`GPS error for ${point}: ${err.message || 'unknown error'}`);
-      },
-      { enableHighAccuracy:true, timeout:15000, maximumAge:0 }
-    ).finally(()=>{
-      btns.forEach(b=>{ b.disabled=false; b.textContent=`Use GPS for ${point}`; });
-    });
-  }
+        showSave();
 
-  // Events
-  document.querySelectorAll('[data-gps]').forEach(b=>{
-    b.addEventListener('click', ()=> capture(b.getAttribute('data-gps')));
-  });
-  calcBtn.addEventListener('click', computeAndDraw);
-  clearBtn.addEventListener('click', ()=>{
-    ids.forEach(id=> document.getElementById(id).value='');
-    areaEl.textContent='—'; perEl.textContent='—'; hideError();
-    last.coords=null; last.pts=null; last.dists=[]; last.areaM2=null; last.perimM=null;
-    drawGrid(); hideSave(); saveState();
-  });
-  saveBtn.addEventListener('click', exportPNG);
-  ids.forEach(id=> document.getElementById(id).addEventListener('input', saveState));
-  areaUnits.addEventListener('change', ()=>{
-    saveState();
-    if(last.areaM2!=null){
-      areaEl.textContent = formatArea(last.areaM2, areaUnits.value);
-      draw(last.pts || []);
-    }
-  });
+        document.getElementById('canvasWrap').scrollIntoView({behavior:'smooth', block:'start'});
+      }
 
-  // Init
-  sizeCanvas(); loadState(); drawGrid(); hideSave();
-})();
-</script>
+      function draw(pts){
+        const W = canvas.width/deviceScale, H = canvas.height/deviceScale, pad = 56;
+        let minx=Infinity,miny=Infinity,maxx=-Infinity,maxy=-Infinity;
+        for(const p of pts){ if(p.x<minx)minx=p.x; if(p.y<miny)miny=p.y; if(p.x>maxx)maxx=p.x; if(p.y>maxy)maxy=p.y; }
+        const spanX=(maxx-minx)||1, spanY=(maxy-miny)||1;
+        const scale = 0.84*Math.min((W-2*pad)/spanX,(H-2*pad)/spanY);
+        const offX = pad + ((W-2*pad) - scale*spanX)/2;
+        const offY = pad + ((H-2*pad) - scale*spanY)/2;
+        const sx = x=> offX + (x-minx)*scale;
+        const sy = y=> H - (offY + (y-miny)*scale);
+
+        drawGrid();
+        drawCore(ctx, W, H, pts, sx, sy, scale);
+        scaleInfo.textContent = `autoscale ~ ${fmt(1/scale,3)} ${uLabel()}/px`;
+      }
+
+      function drawCore(context, W, H, pts, sx, sy, scale){
+        context.beginPath(); context.moveTo(sx(pts[0].x), sy(pts[0].y));
+        for(let i=1;i<pts.length;i++) context.lineTo(sx(pts[i].x), sy(pts[i].y));
+        context.closePath();
+        context.fillStyle="rgba(37,99,235,0.10)"; context.fill();
+        context.lineWidth=2; context.strokeStyle="#111827"; context.stroke();
+
+        ["A","B","C","D"].forEach((name,i)=>{
+          const p=pts[i];
+          context.beginPath(); context.arc(sx(p.x),sy(p.y),3.5,0,Math.PI*2); context.fillStyle="#111827"; context.fill();
+          context.font="12px system-ui,-apple-system,Segoe UI,Roboto,Arial"; context.fillStyle="#111827";
+          context.fillText(name, sx(p.x)+6, sy(p.y)-6);
+        });
+
+        drawEdgeLabels(context, pts, sx, sy);
+        drawFacingTopCenter(context, W);
+        drawTotalAreaBottom(context, W, H);
+        drawCompassFixedNorth(context, 36, 36, 16);
+      }
+
+      function drawEdgeLabels(context, pts, sx, sy){
+        const edges = [
+          {i:0,j:1,lenM:last.edgesM[0]},
+          {i:1,j:2,lenM:last.edgesM[1]},
+          {i:2,j:3,lenM:last.edgesM[2]},
+          {i:3,j:0,lenM:last.edgesM[3]},
+        ];
+        context.save();
+        context.font="12px system-ui,-apple-system,Segoe UI,Roboto,Arial";
+        context.textAlign="center"; context.textBaseline="middle";
+        edges.forEach(e=>{
+          const p1=pts[e.i], p2=pts[e.j];
+          const x1=sx(p1.x), y1=sy(p1.y), x2=sx(p2.x), y2=sy(p2.y);
+          const mx=(x1+x2)/2, my=(y1+y2)/2;
+
+          const dx=x2-x1, dy=y2-y1; const len=Math.hypot(dx,dy)||1;
+          let nx=-(dy/len), ny=(dx/len);
+          if (ny<0){ nx=-nx; ny=-ny; }
+          const offset = Math.min(30, 16 + len*0.02);
+          const lx = mx + nx*offset, ly = my + ny*offset;
+
+          let ang = Math.atan2(dy,dx);
+          if (Math.abs(ang)>Math.PI/2){ ang += Math.PI; }
+
+          const val = lengthUnits.value==='ft' ? (e.lenM/0.3048) : e.lenM;
+          const text = `${fmt(val)} ${uLabel()}`;
+          const padX=8, h=18, w=context.measureText(text).width + padX*2;
+
+          context.save();
+          context.translate(lx,ly); context.rotate(ang);
+          context.beginPath(); roundRect(context,-w/2,-h/2,w,h,8);
+          context.fillStyle="rgba(255,255,255,0.98)"; context.fill();
+          context.lineWidth=1; context.strokeStyle="#e5e7eb"; context.stroke();
+          context.fillStyle="#000"; context.fillText(text,0,0);
+          context.restore();
+        });
+        context.restore();
+      }
+
+      function drawFacingTopCenter(context,W){
+        const text=`${facingEdgeSel.value} facing ${facingDirSel.value}`;
+        drawTextBubble(context, W/2, 22, text, true);
+      }
+      function drawTotalAreaBottom(context,W,H){
+        const text=`Total ${formatArea(last.areaM2, areaUnits.value)}`;
+        drawTextBubble(context, W/2, H-22, text, true);
+      }
+      function drawTextBubble(context,x,y,text,emph=false){
+        context.save();
+        context.font = emph ? "bold 13px system-ui,-apple-system,Segoe UI,Roboto,Arial" : "12px system-ui,-apple-system,Segoe UI,Roboto,Arial";
+        const padX=8; const w=context.measureText(text).width + padX*2;
+        const h= emph?22:18;
+        context.beginPath(); roundRect(context, x-w/2, y-h/2, w, h, 8);
+        context.fillStyle="rgba(255,255,255,0.98)"; context.fill();
+        context.strokeStyle= emph? "#2563eb":"#e5e7eb"; context.lineWidth=emph?1.5:1; context.stroke();
+        context.fillStyle="#000"; context.textAlign="center"; context.textBaseline="middle"; context.fillText(text,x,y);
+        context.restore();
+      }
+      function roundRect(context,x,y,w,h,r){
+        const rr=Math.min(r,w/2,h/2);
+        context.moveTo(x+rr,y);
+        context.arcTo(x+w,y,x+w,y+h,rr);
+        context.arcTo(x+w,y+h,x,y+h,rr);
+        context.arcTo(x,y+h,x,y,rr);
+        context.arcTo(x,y,x+w,y,rr);
+        context.closePath();
+      }
+      function drawCompassFixedNorth(context,cx,cy,r){
+        context.save();
+        context.beginPath(); context.arc(cx,cy,r,0,Math.PI*2);
+        context.strokeStyle="#9aa3af"; context.lineWidth=1; context.stroke();
+        context.font="10px system-ui,-apple-system,Segoe UI,Roboto,Arial"; context.fillStyle="#6b7280"; context.textAlign="center";
+        context.fillText("N", cx, cy - r - 6);
+        const ang = 90*Math.PI/180; const ax=cx + r*Math.cos(ang); const ay=cy - r*Math.sin(ang);
+        context.beginPath(); context.moveTo(cx,cy); context.lineTo(ax,ay);
+        context.strokeStyle="#2563eb"; context.lineWidth=2; context.stroke();
+        const ah=8, aw=5, backAng=Math.atan2(cy-ay, ax-cx);
+        context.beginPath();
+        context.moveTo(ax,ay);
+        context.lineTo(ax - ah*Math.cos(backAng) + aw*Math.sin(backAng), ay + ah*Math.sin(backAng) + aw*Math.cos(backAng));
+        context.lineTo(ax - ah*Math.cos(backAng) - aw*Math.sin(backAng), ay + ah*Math.sin(backAng) - aw*Math.cos(backAng));
+        context.closePath(); context.fillStyle="#2563eb"; context.fill();
+        context.restore();
+      }
+      function drawGrid(){
+        const W=canvas.width/deviceScale, H=canvas.height/deviceScale;
+        ctx.setTransform(deviceScale,0,0,deviceScale,0,0);
+        ctx.clearRect(0,0,W,H);
+        ctx.strokeStyle="#eef1f6"; ctx.lineWidth=1;
+        for(let x=0;x<W;x+=40){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,H);ctx.stroke();}
+        for(let y=0;y<H;y+=40){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke();}
+      }
+
+      function buildSteps(pointsLL, lat0, lon0, areaM2, edgesM, perM){
+        const u = uLabel();
+        const html = `
+          <div class="stepbox">
+            <h4>Inputs</h4>
+            <div class="mono small">
+              A=(${pointsLL[0].lat}, ${pointsLL[0].lon})<br/>
+              B=(${pointsLL[1].lat}, ${pointsLL[1].lon})<br/>
+              C=(${pointsLL[2].lat}, ${pointsLL[2].lon})<br/>
+              D=(${pointsLL[3].lat}, ${pointsLL[3].lon})<br/>
+              Projection center ≈ (${fmt(lat0,6)}, ${fmt(lon0,6)})
+            </div>
+          </div>
+          <div class="stepbox">
+            <h4>Method</h4>
+            <div class="mono small">
+              1) Convert each (lat,lon) to local meters using x = R·(Δlon)·cos(lat₀), y = R·(Δlat)<br/>
+              2) Area = |Σ(xᵢyᵢ₊₁ − xᵢ₊₁yᵢ)|/2 (shoelace) in m²<br/>
+              3) Perimeter via Haversine between successive points (A→B→C→D→A)
+            </div>
+          </div>
+          <div class="stepbox">
+            <h4>Results</h4>
+            <div class="mono small">
+              AB = ${fmt(edgesM[0] / (u==='ft'?0.3048:1))} ${u}<br/>
+              BC = ${fmt(edgesM[1] / (u==='ft'?0.3048:1))} ${u}<br/>
+              CD = ${fmt(edgesM[2] / (u==='ft'?0.3048:1))} ${u}<br/>
+              DA = ${fmt(edgesM[3] / (u==='ft'?0.3048:1))} ${u}<br/>
+              Perimeter = ${fmt(perM / (u==='ft'?0.3048:1))} ${u}<br/>
+              Area = <b>${formatArea(areaM2, areaUnits.value)}</b>
+            </div>
+          </div>
+        `;
+        stepsEl.innerHTML = html;
+      }
+
+      function exportPNG(){
+        if (!last.pts || !canvas) return;
+        const out = document.createElement('canvas');
+        out.width = canvas.width; out.height = canvas.height;
+        const g = out.getContext('2d');
+        g.imageSmoothingEnabled=true; g.imageSmoothingQuality='high';
+        g.fillStyle='#ffffff'; g.fillRect(0,0,out.width,out.height);
+        g.drawImage(canvas,0,0);
+        const a = document.createElement('a');
+        const ts = new Date().toISOString().replace(/[:.]/g,'-');
+        a.download = `plotsnapgps-diagram-${ts}.png`;
+        a.href = out.toDataURL('image/png');
+        a.click();
+      }
+
+      function showSave(){ saveBtn.style.display='inline-block'; saveBtn.disabled=false; }
+      function hideSave(){ saveBtn.style.display='none'; saveBtn.disabled=true; }
+
+      function captureTo(latEl, lonEl){
+        if (!navigator.geolocation){ showError('Geolocation not supported by this device/browser.'); return; }
+        hideError();
+        navigator.geolocation.getCurrentPosition(
+          pos => {
+            latEl.value = pos.coords.latitude.toFixed(6);
+            lonEl.value = pos.coords.longitude.toFixed(6);
+            saveState();
+          },
+          err => { showError('Failed to get GPS location: ' + err.message); },
+          { enableHighAccuracy:true, timeout:10000, maximumAge:0 }
+        );
+      }
+      gpsA.addEventListener('click', e=>{ e.preventDefault(); captureTo(alat,alon); });
+      gpsB.addEventListener('click', e=>{ e.preventDefault(); captureTo(blat,blon); });
+      gpsC.addEventListener('click', e=>{ e.preventDefault(); captureTo(clat,clon); });
+      gpsD.addEventListener('click', e=>{ e.preventDefault(); captureTo(dlat,dlon); });
+
+      calcBtn.addEventListener('click', computeAndDraw);
+      clearBtn.addEventListener('click', ()=>{
+        [alat,alon,blat,blon,clat,clon,dlat,dlon].forEach(el=>el.value='');
+        hideError(); areaEl.textContent='—'; perEl.textContent='—';
+        stepsEl.innerHTML=''; Object.assign(last,{areaM2:null,perimM:null,pts:null,edgesM:[null,null,null,null],latlng:[null,null,null,null]});
+        drawGrid(); saveState(); hideSave();
+      });
+      saveBtn.addEventListener('click', exportPNG);
+
+      [alat,alon,blat,blon,clat,clon,dlat,dlon].forEach(el=>el.addEventListener('input', saveState));
+      [areaUnits,lengthUnits,facingEdgeSel,facingDirSel].forEach(el=>el.addEventListener('change', ()=>{
+        saveState();
+        if (el===areaUnits && last.areaM2!=null){
+          areaEl.textContent = formatArea(last.areaM2, areaUnits.value);
+          draw(last.pts);
+          return;
+        }
+        if (el===lengthUnits && last.perimM!=null){
+          perEl.textContent = `${fmt(lengthUnits.value==='ft' ? last.perimM/0.3048 : last.perimM)} ${uLabel()}`;
+          draw(last.pts);
+          return;
+        }
+        if ((el===facingEdgeSel || el===facingDirSel) && last.pts){
+          last.pts = applyFacing(last.pts, facingEdgeSel.value, facingDirSel.value);
+          draw(last.pts);
+          return;
+        }
+      }));
+
+      sizeCanvas(); loadState(); drawGrid(); hideSave();
+    })();
+  </script>
 </body>
 </html>
